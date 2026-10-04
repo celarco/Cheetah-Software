@@ -1,9 +1,9 @@
 /*! @file Go2.h
  *  @brief Utility function to build a Unitree Go2 Quadruped object (go2 branch).
  *
- * Parameters are derived from the MuJoCo Menagerie Go2 MJCF (itself from Unitree's official
- * URDF, unitree_ros/robots/go2_description) as used by the thesis simulator
- * (Sim/Models/go2/go2.xml). Link inertias are the full 3x3 tensors expressed in MIT's joint frames:
+ * Parameters are derived from the thesis simulator's MJCF (Sim/Models/go2/go2.xml), whose mass
+ * properties come from Unitree's current official URDF (unitree_ros go2_description, commit
+ * 5994d4f): 16.085 kg including the 12 motor rotors (0.089 kg each) and the feet (0.04 kg). Link inertias are the full 3x3 tensors expressed in MIT's joint frames:
  * the hip (thigh) and knee (calf) frames of this model are rotated by pi about z with respect to
  * the URDF frames, so  q_mit = (q_abad, -q_thigh, -q_calf)  in Unitree joint convention.
  * All leg parameters are given for the LEFT legs (the model mirrors them for the right side).
@@ -41,13 +41,15 @@ Quadruped<T> buildGo2() {
   go2._jointDamping = 0.1;             // as in go2.xml
   go2._jointDryFriction = 0.2;         // as in go2.xml
 
-  // Rotors: the URDF link masses already include the motors, so rotors only carry the reflected
-  // inertia. Axis inertia chosen so that I_axis * N^2 = 0.01 kg m^2 (MJCF armature).
+  // Rotors (URDF): 0.089 kg, transverse inertia 5.9647e-5 kg m^2. The spin-axis inertia is chosen
+  // so that I_axis * N^2 = 0.01 kg m^2, the plant's joint armature (go2.xml), keeping controller
+  // model and plant consistent (URDF spin inertia 1.11842e-4 would give 0.0045 / 0.0165).
   const T abadRotorAxis = 0.01 / (6.33 * 6.33), kneeRotorAxis = 0.01 / (12.13 * 12.13);
-  Mat3<T> abadRotorI = Vec3<T>(abadRotorAxis, 0.5 * abadRotorAxis, 0.5 * abadRotorAxis).asDiagonal();
-  Mat3<T> hipRotorI = Vec3<T>(0.5 * abadRotorAxis, abadRotorAxis, 0.5 * abadRotorAxis).asDiagonal();
-  Mat3<T> kneeRotorI = Vec3<T>(0.5 * kneeRotorAxis, kneeRotorAxis, 0.5 * kneeRotorAxis).asDiagonal();
-  const T rotorMass = 1e-4;
+  const T rotorTrans = 5.9647e-5;
+  Mat3<T> abadRotorI = Vec3<T>(abadRotorAxis, rotorTrans, rotorTrans).asDiagonal();
+  Mat3<T> hipRotorI = Vec3<T>(rotorTrans, abadRotorAxis, rotorTrans).asDiagonal();
+  Mat3<T> kneeRotorI = Vec3<T>(rotorTrans, kneeRotorAxis, rotorTrans).asDiagonal();
+  const T rotorMass = 0.089;
   const Vec3<T> zero3(0, 0, 0);
   go2._abadRotorInertia = SpatialInertia<T>(rotorMass, zero3, abadRotorI);
   go2._hipRotorInertia = SpatialInertia<T>(rotorMass, zero3, hipRotorI);
@@ -62,9 +64,9 @@ Quadruped<T> buildGo2() {
   hipI << 5840.0, 87.2, 289.0, 87.2, 5800.0, -808.0, 289.0, -808.0, 1030.0;
   go2._hipInertia = SpatialInertia<T>(1.152, Vec3<T>(0.00374, 0.0223, -0.0327), hipI * 1e-6);
 
-  Mat3<T> kneeI;
-  kneeI << 1463.54, 0.22, -5.97, 0.22, 1489.99, -12.25, -5.97, -12.25, 53.27;
-  go2._kneeInertia = SpatialInertia<T>(0.241352, Vec3<T>(-0.0062959, 0.0006221, -0.141417), kneeI * 1e-6);
+  Mat3<T> kneeI;  // URDF calf + foot (fixed), merged
+  kneeI << 1394.582, 0.51, -0.148, 0.51, 1415.505, -11.314, -0.148, -11.314, 43.484;
+  go2._kneeInertia = SpatialInertia<T>(0.194, Vec3<T>(-0.00435, 0.000774, -0.135206), kneeI * 1e-6);
 
   Mat3<T> bodyI;
   bodyI << 24480.01, 121.66, 1484.81, 121.66, 98076.99, -31.2, 1484.81, -31.2, 107000.2;
@@ -72,16 +74,16 @@ Quadruped<T> buildGo2() {
 
   // locations
   go2._abadLocation = Vec3<T>(go2._bodyLength, go2._bodyWidth, 0) * 0.5;
-  go2._abadRotorLocation = go2._abadLocation;
+  go2._abadRotorLocation = Vec3<T>(0.11215, 0.04675, 0);  // URDF *_hip_rotor_joint (in base)
   go2._hipLocation = Vec3<T>(0, go2._abadLinkLength, 0);
-  go2._hipRotorLocation = Vec3<T>(0, 0, 0);
+  go2._hipRotorLocation = Vec3<T>(0, -0.00015, 0);         // URDF *_thigh_rotor_joint (in hip)
   go2._kneeLocation = Vec3<T>(0, 0, -go2._hipLinkLength);
-  go2._kneeRotorLocation = Vec3<T>(0, 0, 0);
+  go2._kneeRotorLocation = Vec3<T>(0, 0.03235, 0);         // URDF *_calf_rotor_joint, MIT hip frame
 
   // Controller constants (see Quadruped.h). Whole-robot composite inertia at the stand pose,
-  // computed from the MJCF: m = 15.206 kg, I = diag(0.188, 0.499, 0.532) kg m^2.
-  go2._mpcMass = 15.206;
-  go2._mpcInertia = Vec3<T>(0.188, 0.499, 0.532);
+  // computed from the MJCF: m = 16.085 kg, I = diag(0.180, 0.513, 0.559) kg m^2.
+  go2._mpcMass = 16.085;
+  go2._mpcInertia = Vec3<T>(0.180, 0.513, 0.559);
   go2._mpcMaxForce = 200;              // ~ calf torque limit / lever arm, with margin
   go2._nominalBodyHeight = 0.30;
   go2._standUpHeight = 0.30;

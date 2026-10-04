@@ -82,7 +82,9 @@ bool Quadruped<T>::buildModel(FloatingBaseModel<T>& model) {
     // Knee Joint
     bodyID++;
     Mat6<T> xtreeKnee = createSXform(I3, _kneeLocation);
-    Mat6<T> xtreeKneeRotor = createSXform(I3, _kneeRotorLocation);
+    // go2 branch: mirror the knee rotor location like the abad/hip rotors (was not mirrored;
+    // irrelevant for Mini Cheetah, whose knee rotor location is the origin)
+    Mat6<T> xtreeKneeRotor = createSXform(I3, withLegSigns<T>(_kneeRotorLocation, legID));
     if (sideSign < 0) {
       model.addBody(_kneeInertia.flipAlongAxis(CoordinateAxis::Y),
                     _kneeRotorInertia.flipAlongAxis(CoordinateAxis::Y),
