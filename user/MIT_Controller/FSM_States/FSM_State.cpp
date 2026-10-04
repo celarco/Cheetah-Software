@@ -34,8 +34,10 @@ template <typename T>
 void FSM_State<T>::jointPDControl(
     int leg, Vec3<T> qDes, Vec3<T> qdDes) {
 
-  kpMat << 80, 0, 0, 0, 80, 0, 0, 0, 80;
-  kdMat << 1, 0, 0, 0, 1, 0, 0, 0, 1;
+  // go2 branch: gains from the user parameters Kp_jpos / Kd_jpos (were 80 / 1 hard-coded;
+  // the Mini Cheetah yaml keeps those values)
+  kpMat = Vec3<T>(_data->userParameters->Kp_jpos.template cast<T>()).asDiagonal();
+  kdMat = Vec3<T>(_data->userParameters->Kd_jpos.template cast<T>()).asDiagonal();
 
   _data->_legController->commands[leg].kpJoint = kpMat;
   _data->_legController->commands[leg].kdJoint = kdMat;

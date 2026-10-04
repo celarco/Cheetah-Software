@@ -26,6 +26,8 @@ public:
         INIT_PARAMETER(cmpc_pfy_dtmpc),
         INIT_PARAMETER(cmpc_yaw_footstep_swing),
         INIT_PARAMETER(cmpc_yaw_max_err),
+        INIT_PARAMETER(Kp_jpos),
+        INIT_PARAMETER(Kd_jpos),
         INIT_PARAMETER(Kp_body),
         INIT_PARAMETER(Kd_body),
         INIT_PARAMETER(Kp_ori),
@@ -112,7 +114,10 @@ public:
   DECLARE_PARAMETER(double, cmpc_footstep_max);  // max footstep correction [m]
   DECLARE_PARAMETER(double, cmpc_pfy_dtmpc);
   DECLARE_PARAMETER(double, cmpc_yaw_footstep_swing);  // 1 = yaw-rotate footsteps over swing + stance/2
-  DECLARE_PARAMETER(double, cmpc_yaw_max_err);  // > 0: integrating yaw reference, max error [rad]; 0 = original     // 1 = original lateral footstep term (extra * dtMPC), 0 = symmetric with x
+  DECLARE_PARAMETER(double, cmpc_yaw_max_err);
+  // go2 branch: joint-position PD of RecoveryStand / JointPD / flip states (was 80 / 1 hard-coded)
+  DECLARE_PARAMETER(Vec3<double>, Kp_jpos);
+  DECLARE_PARAMETER(Vec3<double>, Kd_jpos);  // > 0: integrating yaw reference, max error [rad]; 0 = original     // 1 = original lateral footstep term (extra * dtMPC), 0 = symmetric with x
 
   DECLARE_PARAMETER(Vec3<double>, Kp_body);
   DECLARE_PARAMETER(Vec3<double>, Kd_body);

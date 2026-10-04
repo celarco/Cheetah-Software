@@ -2,6 +2,8 @@
 __collection-name__: user-parameters
 
 Kd_joint          : [1, 0.2, 0.2]
+Kp_jpos           : [80, 80, 80]   # stand-up / JointPD joint PD (was hard-coded)
+Kd_jpos           : [1, 1, 1]
 Kp_joint          : [3, 3, 3]
 
 #Kp_body           : [100, 100, 100]
