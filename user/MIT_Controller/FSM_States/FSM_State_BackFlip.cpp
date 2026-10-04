@@ -16,7 +16,7 @@
  */
 template <typename T>
 FSM_State_BackFlip<T>::FSM_State_BackFlip(ControlFSMData<T>* _controlFSMData)
-    : FSM_State<T>(_controlFSMData, FSM_StateName::STAND_UP, "STAND_UP"){
+    : FSM_State<T>(_controlFSMData, FSM_StateName::BACKFLIP, "BACKFLIP"){  // go2 branch: was mislabelled STAND_UP
   // Do nothing
   // Set the pre controls safety checks
   this->checkSafeOrientation = false;
