@@ -215,7 +215,9 @@ bool FSM_State_Locomotion<T>::locomotionSafe() {
       return false;
     }
 
-    if(std::fabs(p_leg[1] > 0.18)) {
+    // go2 branch: was `std::fabs(p_leg[1] > 0.18)` (abs of a bool: only +y was checked) with a
+    // Mini Cheetah-sized limit
+    if(std::fabs(p_leg[1]) > this->_data->_quadruped->_maxFootLateral) {
       printf("Unsafe locomotion: leg %d's y-position is bad (%.3f m)\n", leg, p_leg[1]);
       return false;
     }

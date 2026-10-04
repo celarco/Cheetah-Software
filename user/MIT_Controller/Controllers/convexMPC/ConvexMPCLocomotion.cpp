@@ -1,3 +1,4 @@
+#include <cmath>
 #include <iostream>
 #include <Utilities/Timer.h>
 #include <Utilities/Utilities_print.h>
@@ -58,6 +59,19 @@ ConvexMPCLocomotion::ConvexMPCLocomotion(float _dt, int _iterations_between_mpc,
    pBody_des.setZero();
    vBody_des.setZero();
    aBody_des.setZero();
+
+  // go2 branch: these were left uninitialised (non-deterministic runs)
+  for (int i = 0; i < 4; i++) {
+    f_ff[i].setZero();
+    Fr_des[i].setZero();
+    swingTimeRemaining[i] = 0;
+  }
+  for (int i = 0; i < 6; i++) stand_traj[i] = 0;
+  _yaw_turn_rate = 0;
+  _yaw_des = 0;
+  _roll_des = 0;
+  _pitch_des = 0;
+  world_position_desired.setZero();
 }
 
 void ConvexMPCLocomotion::initialize(){
@@ -81,7 +95,7 @@ void ConvexMPCLocomotion::_SetupCommand(ControlFSMData<float> & data){
   }
 
   float x_vel_cmd, y_vel_cmd;
-  float filter(0.1);
+  float filter(_parameters->cmpc_cmd_filter);
   if(data.controlParameters->use_rc){
     const rc_control_settings* rc_cmd = data._desiredStateCommand->rcCommand;
     data.userParameters->cmpc_gait = rc_cmd->variable[0];
@@ -97,7 +111,18 @@ void ConvexMPCLocomotion::_SetupCommand(ControlFSMData<float> & data){
   _x_vel_des = _x_vel_des*(1-filter) + x_vel_cmd*filter;
   _y_vel_des = _y_vel_des*(1-filter) + y_vel_cmd*filter;
 
-  _yaw_des = data._stateEstimator->getResult().rpy[2] + dt * _yaw_turn_rate;
+  const float yaw_now = data._stateEstimator->getResult().rpy[2];
+  if (_parameters->cmpc_yaw_max_err > 0) {
+    // go2 branch: integrate the yaw reference (like world_position_desired for x/y) so a yaw
+    // error can build up and be corrected; clamp it to +-cmpc_yaw_max_err around the measured
+    // yaw (also keeps the error continuous across +-pi).
+    float err = _yaw_des + dt * _yaw_turn_rate - yaw_now;
+    err = std::atan2(std::sin(err), std::cos(err));
+    const float emax = _parameters->cmpc_yaw_max_err;
+    _yaw_des = yaw_now + std::fmin(std::fmax(err, -emax), emax);
+  } else {
+    _yaw_des = yaw_now + dt * _yaw_turn_rate;  // original: reference reset to the measured yaw
+  }
   _roll_des = 0.;
   _pitch_des = 0.;
 
@@ -251,15 +276,19 @@ void ConvexMPCLocomotion::run(ControlFSMData<float>& data) {
     }
     //if(firstSwing[i]) {
     //footSwingTrajectories[i].setHeight(.05);
-    footSwingTrajectories[i].setHeight(.06);
+    footSwingTrajectories[i].setHeight(_parameters->cmpc_swing_height);
     Vec3<float> offset(0, side_sign[i] * data._quadruped->_footLateralOffset, 0);
 
     Vec3<float> pRobotFrame = (data._quadruped->getHipLocation(i) + offset);
 
     pRobotFrame[1] += interleave_y[i] * v_abs * interleave_gain;
     float stance_time = gait->getCurrentStanceTime(dtMPC, i);
+    // go2 branch: optionally also account for the rotation during the remaining swing time
+    // (original: only half the stance time), cmpc_yaw_footstep_swing = 0 keeps the original.
+    const float yaw_horizon = stance_time / 2 +
+        (_parameters->cmpc_yaw_footstep_swing > 0.5 ? swingTimeRemaining[i] : 0.f);
     Vec3<float> pYawCorrected = 
-      coordinateRotation(CoordinateAxis::Z, -_yaw_turn_rate* stance_time / 2) * pRobotFrame;
+      coordinateRotation(CoordinateAxis::Z, -_yaw_turn_rate * yaw_horizon) * pRobotFrame;
 
 
     Vec3<float> des_vel;
@@ -273,16 +302,20 @@ void ConvexMPCLocomotion::run(ControlFSMData<float>& data) {
     //+ seResult.vWorld * swingTimeRemaining[i];
 
     //float p_rel_max = 0.35f;
-    float p_rel_max = 0.3f;
+    float p_rel_max = _parameters->cmpc_footstep_max;
+    const float kv = _parameters->cmpc_footstep_kv;
 
     // Using the estimated velocity is correct
     //Vec3<float> des_vel_world = seResult.rBody.transpose() * des_vel;
     float pfx_rel = seResult.vWorld[0] * (.5 + _parameters->cmpc_bonus_swing) * stance_time +
-      .03f*(seResult.vWorld[0]-v_des_world[0]) +
+      kv*(seResult.vWorld[0]-v_des_world[0]) +
       (0.5f*seResult.position[2]/9.81f) * (seResult.vWorld[1]*_yaw_turn_rate);
 
-    float pfy_rel = seResult.vWorld[1] * .5 * stance_time * dtMPC +
-      .03f*(seResult.vWorld[1]-v_des_world[1]) +
+    // The original has an extra "* dtMPC" here, which makes the lateral capture term ~40x
+    // weaker than the forward one; cmpc_pfy_dtmpc = 1 keeps it (Mini Cheetah default).
+    const float pfy_scale = _parameters->cmpc_pfy_dtmpc > 0.5 ? dtMPC : 1.f;
+    float pfy_rel = seResult.vWorld[1] * .5 * stance_time * pfy_scale +
+      kv*(seResult.vWorld[1]-v_des_world[1]) +
       (0.5f*seResult.position[2]/9.81f) * (-seResult.vWorld[0]*_yaw_turn_rate);
     pfx_rel = fminf(fmaxf(pfx_rel, -p_rel_max), p_rel_max);
     pfy_rel = fminf(fmaxf(pfy_rel, -p_rel_max), p_rel_max);
@@ -546,7 +579,7 @@ void ConvexMPCLocomotion::updateMPCIfNeeded(int *mpcTable, ControlFSMData<float>
         {
           //trajAll[3] = hw_i->state_estimator->se_pBody[0];
           //trajAll[4] = hw_i->state_estimator->se_pBody[1];
-          trajAll[2] = seResult.rpy[2];
+          trajAll[2] = _parameters->cmpc_yaw_max_err > 0 ? _yaw_des : seResult.rpy[2];
         }
         else
         {
@@ -573,12 +606,19 @@ void ConvexMPCLocomotion::solveDenseMPC(int *mpcTable, ControlFSMData<float> &da
 
   //float Q[12] = {0.25, 0.25, 10, 2, 2, 20, 0, 0, 0.3, 0.2, 0.2, 0.2};
 
-  float Q[12] = {0.25, 0.25, 10, 2, 2, 50, 0, 0, 0.3, 0.2, 0.2, 0.1};
+  //float Q[12] = {0.25, 0.25, 10, 2, 2, 50, 0, 0, 0.3, 0.2, 0.2, 0.1};  (Mini Cheetah defaults)
+  float Q[12];
+  for (int k = 0; k < 3; k++) {
+    Q[k] = _parameters->cmpc_Q_ori[k];
+    Q[3 + k] = _parameters->cmpc_Q_pos[k];
+    Q[6 + k] = _parameters->cmpc_Q_ang[k];
+    Q[9 + k] = _parameters->cmpc_Q_vel[k];
+  }
 
   //float Q[12] = {0.25, 0.25, 10, 2, 2, 40, 0, 0, 0.3, 0.2, 0.2, 0.2};
   float yaw = seResult.rpy[2];
   float* weights = Q;
-  float alpha = 4e-5; // make setting eventually
+  float alpha = _parameters->cmpc_alpha;
   //float alpha = 4e-7; // make setting eventually: DH
   float* p = seResult.position.data();
   float* v = seResult.vWorld.data();
@@ -604,7 +644,7 @@ void ConvexMPCLocomotion::solveDenseMPC(int *mpcTable, ControlFSMData<float> &da
 
   Timer t1;
   dtMPC = dt * iterationsBetweenMPC;
-  setup_problem(dtMPC,horizonLength,0.4,data._quadruped->_mpcMaxForce);
+  setup_problem(dtMPC,horizonLength,_parameters->cmpc_mu,data._quadruped->_mpcMaxForce);
   set_robot_inertia(data._quadruped->_mpcMass, data._quadruped->_mpcInertia[0],
                     data._quadruped->_mpcInertia[1], data._quadruped->_mpcInertia[2]);
   //setup_problem(dtMPC,horizonLength,0.4,650); //DH

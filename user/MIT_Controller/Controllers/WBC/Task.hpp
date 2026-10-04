@@ -11,10 +11,11 @@ class Task {
   Task(size_t dim)
       : b_set_task_(false),
         dim_task_(dim),
-        op_cmd_(dim),
-        pos_err_(dim),
-        vel_des_(dim),
-        acc_des_(dim) {}
+        // go2 branch: zero-initialise (were read uninitialised -> non-deterministic WBIC)
+        op_cmd_(DVec<T>::Zero(dim)),
+        pos_err_(DVec<T>::Zero(dim)),
+        vel_des_(DVec<T>::Zero(dim)),
+        acc_des_(DVec<T>::Zero(dim)) {}
 
   virtual ~Task() {}
 

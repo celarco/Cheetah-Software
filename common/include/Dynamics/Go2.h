@@ -91,6 +91,8 @@ Quadruped<T> buildGo2() {
   go2._foldJointPos = Vec3<T>(0.0, -1.25, 2.7);   // Unitree (0, 1.25, -2.7)
   go2._standJointPos = Vec3<T>(0.0, -0.8, 1.5);   // Unitree (0, 0.8, -1.5)
   go2._maxAbadRolling = 1.0;           // abad limit is +-1.047 rad
+  go2._maxFootLateral = 0.0955 + 0.12; // Mini Cheetah margin (0.18 - 0.062) on the Go2 hip offset
+  go2._footRadius = 0.022;             // foot sphere (MJCF), used by the linear KF
   return go2;
 }
 

@@ -7,6 +7,7 @@
  *  - foot positions/velocities in body/world frame
  */
 
+#include <cmath>
 #include "Controllers/PositionVelocityEstimator.h"
 
 /*!
@@ -114,6 +115,22 @@ void LinearKFPositionVelocityEstimator<T>::run() {
     Vec3<T> dp_f =
         Rbod *
         (this->_stateEstimatorData.result->omegaBody.cross(p_rel) + dp_rel);
+
+    // go2 branch: spherical feet. Leg kinematics end at the foot sphere centre, but the point
+    // that is at ground height and at rest during stance is the contact point below it:
+    //   p_contact = p_centre + (0, 0, -r),  v_contact = v_centre + w_calf x (0, 0, -r)
+    // (w_calf = body rate + abad rate about x + (hip + knee) rate about the abad-rotated -y axis).
+    const T r = quadruped._footRadius;
+    if (r > T(0)) {
+      const auto& q = this->_stateEstimatorData.legControllerData[i].q;
+      const auto& qd = this->_stateEstimatorData.legControllerData[i].qd;
+      Vec3<T> hip_axis(T(0), -std::cos(q[0]), -std::sin(q[0]));
+      Vec3<T> w_leg = Vec3<T>(qd[0], T(0), T(0)) + (qd[1] + qd[2]) * hip_axis;
+      Vec3<T> w_calf = Rbod * (this->_stateEstimatorData.result->omegaBody + w_leg);
+      Vec3<T> down(T(0), T(0), -r);
+      p_f += down;
+      dp_f += w_calf.cross(down);
+    }
 
     qindex = 6 + i1;
     rindex1 = i1;

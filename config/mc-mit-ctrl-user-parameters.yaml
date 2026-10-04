@@ -34,6 +34,19 @@ cmpc_x_drag       : 3
 cmpc_use_sparse   : 0
 cmpc_bonus_swing  : 0
 cmpc_period       : 0.026  # [s] MPC period; original code used int(27 ms / dt) = 13 ticks
+cmpc_Q_ori        : [0.25, 0.25, 10]
+cmpc_Q_pos        : [2, 2, 50]
+cmpc_Q_ang        : [0, 0, 0.3]
+cmpc_Q_vel        : [0.2, 0.2, 0.1]
+cmpc_alpha        : 4e-5
+cmpc_mu           : 0.4
+cmpc_cmd_filter   : 0.1
+cmpc_swing_height : 0.06
+cmpc_footstep_kv  : 0.03
+cmpc_footstep_max : 0.3
+cmpc_pfy_dtmpc    : 1
+cmpc_yaw_footstep_swing : 0
+cmpc_yaw_max_err  : 0
 jcqp_alpha        : 1.5
 jcqp_max_iter     : 10000
 jcqp_rho          : 1e-07

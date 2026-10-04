@@ -13,6 +13,19 @@ public:
         INIT_PARAMETER(use_wbc),
         INIT_PARAMETER(cmpc_bonus_swing),
         INIT_PARAMETER(cmpc_period),
+        INIT_PARAMETER(cmpc_Q_ori),
+        INIT_PARAMETER(cmpc_Q_pos),
+        INIT_PARAMETER(cmpc_Q_ang),
+        INIT_PARAMETER(cmpc_Q_vel),
+        INIT_PARAMETER(cmpc_alpha),
+        INIT_PARAMETER(cmpc_mu),
+        INIT_PARAMETER(cmpc_cmd_filter),
+        INIT_PARAMETER(cmpc_swing_height),
+        INIT_PARAMETER(cmpc_footstep_kv),
+        INIT_PARAMETER(cmpc_footstep_max),
+        INIT_PARAMETER(cmpc_pfy_dtmpc),
+        INIT_PARAMETER(cmpc_yaw_footstep_swing),
+        INIT_PARAMETER(cmpc_yaw_max_err),
         INIT_PARAMETER(Kp_body),
         INIT_PARAMETER(Kd_body),
         INIT_PARAMETER(Kp_ori),
@@ -86,6 +99,20 @@ public:
   DECLARE_PARAMETER(double, use_wbc);
   DECLARE_PARAMETER(double, cmpc_bonus_swing);
   DECLARE_PARAMETER(double, cmpc_period);  // convex MPC period [s] (go2 branch; was 27 ms hard-coded)
+  // go2 branch: convex-MPC constants that were hard-coded (Mini Cheetah values in its yaml)
+  DECLARE_PARAMETER(Vec3<double>, cmpc_Q_ori);   // MPC weights roll, pitch, yaw
+  DECLARE_PARAMETER(Vec3<double>, cmpc_Q_pos);   // x, y, z
+  DECLARE_PARAMETER(Vec3<double>, cmpc_Q_ang);   // angular velocity wx, wy, wz
+  DECLARE_PARAMETER(Vec3<double>, cmpc_Q_vel);   // linear velocity vx, vy, vz
+  DECLARE_PARAMETER(double, cmpc_alpha);         // MPC force regularisation
+  DECLARE_PARAMETER(double, cmpc_mu);            // friction coefficient in the MPC
+  DECLARE_PARAMETER(double, cmpc_cmd_filter);    // first-order filter gain on velocity commands (per tick)
+  DECLARE_PARAMETER(double, cmpc_swing_height);  // swing foot apex height [m]
+  DECLARE_PARAMETER(double, cmpc_footstep_kv);   // Raibert feedback gain on velocity error [s]
+  DECLARE_PARAMETER(double, cmpc_footstep_max);  // max footstep correction [m]
+  DECLARE_PARAMETER(double, cmpc_pfy_dtmpc);
+  DECLARE_PARAMETER(double, cmpc_yaw_footstep_swing);  // 1 = yaw-rotate footsteps over swing + stance/2
+  DECLARE_PARAMETER(double, cmpc_yaw_max_err);  // > 0: integrating yaw reference, max error [rad]; 0 = original     // 1 = original lateral footstep term (extra * dtMPC), 0 = symmetric with x
 
   DECLARE_PARAMETER(Vec3<double>, Kp_body);
   DECLARE_PARAMETER(Vec3<double>, Kd_body);

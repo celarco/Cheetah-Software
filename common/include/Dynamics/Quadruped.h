@@ -87,6 +87,8 @@ class Quadruped {
   Vec3<T> _foldJointPos = Vec3<T>(0.0, -1.4, 2.7);   // RecoveryStand fold pose (MIT conv.)
   Vec3<T> _standJointPos = Vec3<T>(0.0, -0.8, 1.6);  // RecoveryStand stand pose (MIT conv.)
   T _maxAbadRolling = 1.5;                         // RecoveryStand rolling abad target [rad]
+  T _maxFootLateral = 0.18;                        // locomotion safety: |foot y| from hip [m]
+  T _footRadius = 0;                               // state estimator contact-point offset [m]
   FloatingBaseModel<T> buildModel();
   bool buildModel(FloatingBaseModel<T>& model);
   std::vector<ActuatorModel<T>> buildActuatorModels();
