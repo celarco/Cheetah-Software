@@ -6,6 +6,7 @@
 
 #include "FSM_State_RecoveryStand.h"
 #include <Utilities/Utilities_print.h>
+#include <algorithm>
 
 
 /**
@@ -28,22 +29,25 @@ FSM_State_RecoveryStand<T>::FSM_State_RecoveryStand(ControlFSMData<T>* _controlF
   zero_vec3.setZero();
   // goal configuration
   // Folding
-  fold_jpos[0] << -0.0f, -1.4f, 2.7f;
-  fold_jpos[1] << 0.0f, -1.4f, 2.7f;
-  fold_jpos[2] << -0.0f, -1.4f, 2.7f;
-  fold_jpos[3] << 0.0f, -1.4f, 2.7f;
-  // Stand Up
+  // (go2 branch) poses come from the Quadruped; defaults are the Mini Cheetah values
+  const auto* quad = _controlFSMData->_quadruped;
   for(size_t i(0); i<4; ++i){
+    fold_jpos[i] = quad->_foldJointPos;
     //stand_jpos[i] << 0.f, -.9425f, 1.885f;
-    stand_jpos[i] << 0.f, -.8f, 1.6f;
+    stand_jpos[i] = quad->_standJointPos;
   }
   // Rolling
-  rolling_jpos[0] << 1.5f, -1.6f, 2.77f;
-  rolling_jpos[1] << 1.3f, -3.1f, 2.77f;
-  rolling_jpos[2] << 1.5f, -1.6f, 2.77f;
-  rolling_jpos[3] << 1.3f, -3.1f, 2.77f;
+  const T knee_roll = quad->_robotType == RobotType::GO2 ? quad->_foldJointPos[2] : T(2.77);
+  rolling_jpos[0] << quad->_maxAbadRolling, -1.6f, knee_roll;
+  rolling_jpos[1] << std::min(T(1.3), quad->_maxAbadRolling), -3.1f, knee_roll;
+  rolling_jpos[2] << quad->_maxAbadRolling, -1.6f, knee_roll;
+  rolling_jpos[3] << std::min(T(1.3), quad->_maxAbadRolling), -3.1f, knee_roll;
 
-  f_ff << 0.f, 0.f, -25.f;
+  if (quad->_robotType == RobotType::GO2) {
+    f_ff << 0.f, 0.f, -quad->_mpcMass * 9.81f / 4.f;  // weight share per foot
+  } else {
+    f_ff << 0.f, 0.f, -25.f;
+  }
 }
 
 template <typename T>

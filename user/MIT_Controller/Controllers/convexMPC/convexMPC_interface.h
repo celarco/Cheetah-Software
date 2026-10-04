@@ -46,4 +46,6 @@ EXTERNC void update_problem_data_floats(float* p, float* v, float* q, float* w,
                                         float* state_trajectory, float alpha, int* gait);
 
 void update_x_drag(float x_drag);
+// Single-rigid-body model used by the MPC (was hard-coded to Mini Cheetah).
+void set_robot_inertia(float m, float Ixx, float Iyy, float Izz);
 #endif

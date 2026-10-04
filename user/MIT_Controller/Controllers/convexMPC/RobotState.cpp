@@ -34,10 +34,9 @@ void RobotState::set(flt* p_, flt* v_, flt* q_, flt* w_, flt* r_,flt yaw_)
              ys,  yc,   0,
                0,   0,   1;
 
-    Matrix<fpt,3,1> Id;
-    Id << .07f, 0.26f, 0.242f;
     //Id << 0.3f, 2.1f, 2.1f; // DH
-    I_body.diagonal() = Id;
+    I_body.setZero();
+    I_body.diagonal() = Id;  // set via set_robot_inertia()
 
     //TODO: Consider normalizing quaternion??
 }

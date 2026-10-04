@@ -294,6 +294,12 @@ Matrix<fpt,13,13> A_ct;
 Matrix<fpt,13,12> B_ct_r;
 
 
+void set_robot_inertia(float m, float Ixx, float Iyy, float Izz)
+{
+  rs.m = m;
+  rs.Id << Ixx, Iyy, Izz;
+}
+
 void solve_mpc(update_data_t* update, problem_setup* setup)
 {
   rs.set(update->p, update->v, update->q, update->w, update->r, update->yaw);

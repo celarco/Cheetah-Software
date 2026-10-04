@@ -132,9 +132,9 @@ bool SafetyChecker<T>::checkForceFeedForward() {
     maxLateralForce = 1800;
     maxVerticalForce = 1800;
 
-  } else if (data->_quadruped->_robotType == RobotType::MINI_CHEETAH) {
-    maxLateralForce = 350;
-    maxVerticalForce = 350;
+  } else {
+    maxLateralForce = data->_quadruped->_maxFootForce;
+    maxVerticalForce = data->_quadruped->_maxFootForce;
   }
 
   // Check all of the legs

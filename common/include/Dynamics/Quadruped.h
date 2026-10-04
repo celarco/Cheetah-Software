@@ -73,6 +73,20 @@ class Quadruped {
       _hipRotorInertia, _kneeRotorInertia, _bodyInertia;
   Vec3<T> _abadLocation, _abadRotorLocation, _hipLocation, _hipRotorLocation,
       _kneeLocation, _kneeRotorLocation;
+
+  // Controller constants that used to be hard-coded for Mini Cheetah (go2 branch).
+  // Defaults reproduce the original Mini Cheetah behaviour; buildGo2() overrides them.
+  T _mpcMass = 9;                                  // single-rigid-body MPC mass [kg]
+  Vec3<T> _mpcInertia = Vec3<T>(0.07, 0.26, 0.242); // SRB MPC body inertia (diag) [kg m^2]
+  T _mpcMaxForce = 120;                            // MPC max normal force per foot [N]
+  T _nominalBodyHeight = 0.29;                     // locomotion body height [m]
+  T _standUpHeight = 0.25;                         // StandUp state target foot depth [m]
+  T _footLateralOffset = 0.065;                    // swing-foot lateral offset from hip [m]
+  T _maxFootForce = 350;                           // safety check on |f_ff| [N]
+  T _jposInitTime = 3;                             // power-on joint interpolation [s]
+  Vec3<T> _foldJointPos = Vec3<T>(0.0, -1.4, 2.7);   // RecoveryStand fold pose (MIT conv.)
+  Vec3<T> _standJointPos = Vec3<T>(0.0, -0.8, 1.6);  // RecoveryStand stand pose (MIT conv.)
+  T _maxAbadRolling = 1.5;                         // RecoveryStand rolling abad target [rad]
   FloatingBaseModel<T> buildModel();
   bool buildModel(FloatingBaseModel<T>& model);
   std::vector<ActuatorModel<T>> buildActuatorModels();

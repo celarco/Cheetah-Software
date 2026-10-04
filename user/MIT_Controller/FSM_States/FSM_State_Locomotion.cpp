@@ -20,7 +20,8 @@ template <typename T>
 FSM_State_Locomotion<T>::FSM_State_Locomotion(ControlFSMData<T>* _controlFSMData)
     : FSM_State<T>(_controlFSMData, FSM_StateName::LOCOMOTION, "LOCOMOTION")
 {
-  if(_controlFSMData->_quadruped->_robotType == RobotType::MINI_CHEETAH){
+  if(_controlFSMData->_quadruped->_robotType == RobotType::MINI_CHEETAH ||
+     _controlFSMData->_quadruped->_robotType == RobotType::GO2){
     cMPCOld = new ConvexMPCLocomotion(_controlFSMData->controlParameters->controller_dt,
         //30 / (1000. * _controlFSMData->controlParameters->controller_dt),
         //22 / (1000. * _controlFSMData->controlParameters->controller_dt),

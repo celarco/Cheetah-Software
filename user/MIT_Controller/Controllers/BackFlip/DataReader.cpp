@@ -17,6 +17,10 @@ DataReader::DataReader(const RobotType& type, FSM_StateName stateNameIn) : _type
       load_control_plan(THIS_COM "config/front_jump_pitchup_v2.dat");
       printf("[Front Jump DataReader] Setup for mini cheetah\n");
     }
+  } else if (_type == RobotType::GO2) {
+    // The flip / jump plans are offline trajectory optimisations for Mini Cheetah; a Go2 plan
+    // has to be generated first. Do not load Mini Cheetah data for the Go2.
+    printf("[DataReader] no backflip/front-jump plan for Go2 yet: state unavailable\n");
   } else {
     printf("[Backflip DataReader] Setup for cheetah 3\n");
     load_control_plan(THIS_COM "user/WBC_Controller/WBC_States/BackFlip/data/backflip.dat");

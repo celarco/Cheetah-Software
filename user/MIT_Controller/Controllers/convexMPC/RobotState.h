@@ -22,6 +22,7 @@ class RobotState
         Quaternionf q;
         fpt yaw;
         fpt m = 9;
+        Matrix<fpt,3,1> Id = Matrix<fpt,3,1>(.07f, 0.26f, 0.242f);
         //fpt m = 50.236; //DH
     //private:
 };

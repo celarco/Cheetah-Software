@@ -12,6 +12,7 @@
 #include "Controllers/OrientationEstimator.h"
 #include "Dynamics/Cheetah3.h"
 #include "Dynamics/MiniCheetah.h"
+#include "Dynamics/Go2.h"
 #include "Utilities/Utilities_print.h"
 #include "ParamHandler.hpp"
 #include "Utilities/Timer.h"
@@ -37,13 +38,15 @@ void RobotRunner::init() {
   // Build the appropriate Quadruped object
   if (robotType == RobotType::MINI_CHEETAH) {
     _quadruped = buildMiniCheetah<float>();
+  } else if (robotType == RobotType::GO2) {
+    _quadruped = buildGo2<float>();
   } else {
     _quadruped = buildCheetah3<float>();
   }
 
   // Initialize the model and robot data
   _model = _quadruped.buildModel();
-  _jpos_initializer = new JPosInitializer<float>(3., controlParameters->controller_dt);
+  _jpos_initializer = new JPosInitializer<float>(_quadruped._jposInitTime, controlParameters->controller_dt);
 
   // Always initialize the leg controller and state entimator
   _legController = new LegController<float>(_quadruped);
@@ -114,7 +117,7 @@ void RobotRunner::run() {
         Mat3<float> kpMat;
         Mat3<float> kdMat;
         // Update the jpos feedback gains
-        if (robotType == RobotType::MINI_CHEETAH) {
+        if (robotType == RobotType::MINI_CHEETAH || robotType == RobotType::GO2) {
           kpMat << 5, 0, 0, 0, 5, 0, 0, 0, 5;
           kdMat << 0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1;
         } else if (robotType == RobotType::CHEETAH_3) {
@@ -163,7 +166,7 @@ void RobotRunner::run() {
  */
 void RobotRunner::setupStep() {
   // Update the leg data
-  if (robotType == RobotType::MINI_CHEETAH) {
+  if (robotType == RobotType::MINI_CHEETAH || robotType == RobotType::GO2) {
     _legController->updateData(spiData);
   } else if (robotType == RobotType::CHEETAH_3) {
     _legController->updateData(tiBoardData);
@@ -202,7 +205,7 @@ void RobotRunner::setupStep() {
  * After the user code, send leg commands, update state estimate, and publish debug data
  */
 void RobotRunner::finalizeStep() {
-  if (robotType == RobotType::MINI_CHEETAH) {
+  if (robotType == RobotType::MINI_CHEETAH || robotType == RobotType::GO2) {
     _legController->updateCommand(spiCommand);
   } else if (robotType == RobotType::CHEETAH_3) {
     _legController->updateCommand(tiBoardCommand);

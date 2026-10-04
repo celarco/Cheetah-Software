@@ -71,8 +71,9 @@ void ConvexMPCLocomotion::recompute_timing(int iterations_per_mpc) {
 }
 
 void ConvexMPCLocomotion::_SetupCommand(ControlFSMData<float> & data){
-  if(data._quadruped->_robotType == RobotType::MINI_CHEETAH){
-    _body_height = 0.29;
+  if(data._quadruped->_robotType == RobotType::MINI_CHEETAH ||
+     data._quadruped->_robotType == RobotType::GO2){
+    _body_height = data._quadruped->_nominalBodyHeight;
   }else if(data._quadruped->_robotType == RobotType::CHEETAH_3){
     _body_height = 0.45;
   }else{
@@ -175,7 +176,7 @@ void ConvexMPCLocomotion::run(ControlFSMData<float>& data) {
   }
 
   if(_body_height < 0.02) {
-    _body_height = 0.29;
+    _body_height = data._quadruped->_nominalBodyHeight;
   }
 
   // integrate position setpoint
@@ -251,7 +252,7 @@ void ConvexMPCLocomotion::run(ControlFSMData<float>& data) {
     //if(firstSwing[i]) {
     //footSwingTrajectories[i].setHeight(.05);
     footSwingTrajectories[i].setHeight(.06);
-    Vec3<float> offset(0, side_sign[i] * .065, 0);
+    Vec3<float> offset(0, side_sign[i] * data._quadruped->_footLateralOffset, 0);
 
     Vec3<float> pRobotFrame = (data._quadruped->getHipLocation(i) + offset);
 
@@ -603,7 +604,9 @@ void ConvexMPCLocomotion::solveDenseMPC(int *mpcTable, ControlFSMData<float> &da
 
   Timer t1;
   dtMPC = dt * iterationsBetweenMPC;
-  setup_problem(dtMPC,horizonLength,0.4,120);
+  setup_problem(dtMPC,horizonLength,0.4,data._quadruped->_mpcMaxForce);
+  set_robot_inertia(data._quadruped->_mpcMass, data._quadruped->_mpcInertia[0],
+                    data._quadruped->_mpcInertia[1], data._quadruped->_mpcInertia[2]);
   //setup_problem(dtMPC,horizonLength,0.4,650); //DH
   update_x_drag(x_comp_integral);
   if(vxy[0] > 0.3 || vxy[0] < -0.3) {
