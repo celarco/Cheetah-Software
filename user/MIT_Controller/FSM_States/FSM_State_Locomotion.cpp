@@ -6,6 +6,8 @@
  */
 
 #include "FSM_State_Locomotion.h"
+#include <algorithm>
+#include <cmath>
 #include <Utilities/Timer.h>
 #include <Controllers/WBC_Ctrl/LocomotionCtrl/LocomotionCtrl.hpp>
 //#include <rt/rt_interface_lcm.h>
@@ -22,11 +24,11 @@ FSM_State_Locomotion<T>::FSM_State_Locomotion(ControlFSMData<T>* _controlFSMData
 {
   if(_controlFSMData->_quadruped->_robotType == RobotType::MINI_CHEETAH ||
      _controlFSMData->_quadruped->_robotType == RobotType::GO2){
+    // MPC every cmpc_period seconds (rounded to whole control ticks)
+    const int mpc_iterations = std::max(1, (int)std::lround(_controlFSMData->userParameters->cmpc_period /
+                                                            _controlFSMData->controlParameters->controller_dt));
     cMPCOld = new ConvexMPCLocomotion(_controlFSMData->controlParameters->controller_dt,
-        //30 / (1000. * _controlFSMData->controlParameters->controller_dt),
-        //22 / (1000. * _controlFSMData->controlParameters->controller_dt),
-        27 / (1000. * _controlFSMData->controlParameters->controller_dt),
-        _controlFSMData->userParameters);
+        mpc_iterations, _controlFSMData->userParameters);
 
   }else if(_controlFSMData->_quadruped->_robotType == RobotType::CHEETAH_3){
     cMPCOld = new ConvexMPCLocomotion(_controlFSMData->controlParameters->controller_dt,

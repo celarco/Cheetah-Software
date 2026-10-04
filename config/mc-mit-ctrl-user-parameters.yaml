@@ -33,6 +33,7 @@ cmpc_gait         : 9
 cmpc_x_drag       : 3
 cmpc_use_sparse   : 0
 cmpc_bonus_swing  : 0
+cmpc_period       : 0.026  # [s] MPC period; original code used int(27 ms / dt) = 13 ticks
 jcqp_alpha        : 1.5
 jcqp_max_iter     : 10000
 jcqp_rho          : 1e-07
