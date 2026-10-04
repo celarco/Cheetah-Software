@@ -137,6 +137,10 @@ void LocomotionCtrl<T>::_ParameterSetup(const MIT_UserParameters* param){
       //((LinkPosTask<T>*)_foot_task[j])->_Kp_kin[i] = 1.5;
     }
 
+    // go2 branch: WBIC friction cone uses the same coefficient as the MPC (was 0.4 fixed)
+    for(size_t j(0); j<4; ++j)
+      ((SingleContact<T>*)_foot_contact[j])->setFrictionCoeff(param->cmpc_mu);
+
     WBCtrl::_Kp_joint[i] = param->Kp_joint[i];
     WBCtrl::_Kd_joint[i] = param->Kd_joint[i];
 

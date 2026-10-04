@@ -126,13 +126,15 @@ void WBC_Ctrl<T>::_UpdateLegCMD(ControlFSMData<T> & data){
   }
 
 
-  // Knee joint non flip barrier
+  // Knee joint non flip barrier (go2 branch: limit from the Quadruped, was 0.3 rad hard-coded;
+  // the barrier shape is unchanged, shifted to the limit: identical for Mini Cheetah)
+  const T knee_min = data._quadruped->_kneeLowerLimit;
   for(size_t leg(0); leg<4; ++leg){
-    if(cmd[leg].qDes[2] < 0.3){
-      cmd[leg].qDes[2] = 0.3;
+    if(cmd[leg].qDes[2] < knee_min){
+      cmd[leg].qDes[2] = knee_min;
     }
-    if(data._legController->datas[leg].q[2] < 0.3){
-      T knee_pos = data._legController->datas[leg].q[2]; 
+    if(data._legController->datas[leg].q[2] < knee_min){
+      T knee_pos = data._legController->datas[leg].q[2] - knee_min + T(0.3);
       cmd[leg].tauFeedForward[2] = 1./(knee_pos * knee_pos + 0.02);
     }
   }

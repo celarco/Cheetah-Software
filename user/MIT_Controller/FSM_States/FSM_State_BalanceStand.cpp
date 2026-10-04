@@ -52,7 +52,10 @@ void FSM_State_BalanceStand<T>::onEnter() {
   last_height_command = _ini_body_pos[2];
 
   _ini_body_ori_rpy = (this->_data->_stateEstimator->getResult()).rpy;
-  _body_weight = this->_data->_quadruped->_bodyMass * 9.81;
+  // go2 branch: the WBIC reference force should carry the whole robot; upstream uses the trunk
+  // mass only (kept for Mini Cheetah)
+  _body_weight = (this->_data->_quadruped->_balanceUsesTotalMass ? this->_data->_quadruped->_mpcMass
+                                                                  : this->_data->_quadruped->_bodyMass) * 9.81;
 }
 
 /**

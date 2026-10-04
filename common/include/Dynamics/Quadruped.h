@@ -89,6 +89,9 @@ class Quadruped {
   T _maxAbadRolling = 1.5;                         // RecoveryStand rolling abad target [rad]
   T _maxFootLateral = 0.18;                        // locomotion safety: |foot y| from hip [m]
   T _footRadius = 0;                               // state estimator contact-point offset [m]
+  T _kneeLowerLimit = 0.3;                         // WBC knee barrier, MIT convention [rad]
+  Vec3<T> _comOffset = Vec3<T>(0, 0, 0);           // whole-body COM in the body frame (MPC) [m]
+  bool _balanceUsesTotalMass = false;              // BalanceStand force reference: total vs trunk mass
   FloatingBaseModel<T> buildModel();
   bool buildModel(FloatingBaseModel<T>& model);
   std::vector<ActuatorModel<T>> buildActuatorModels();

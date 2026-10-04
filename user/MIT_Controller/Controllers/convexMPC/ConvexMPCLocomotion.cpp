@@ -620,14 +620,23 @@ void ConvexMPCLocomotion::solveDenseMPC(int *mpcTable, ControlFSMData<float> &da
   float* weights = Q;
   float alpha = _parameters->cmpc_alpha;
   //float alpha = 4e-7; // make setting eventually: DH
-  float* p = seResult.position.data();
-  float* v = seResult.vWorld.data();
+  // go2 branch: the single-rigid-body model is about the whole-body COM, not the body origin.
+  // Shift position, velocity, foot vectors and reference by the COM offset (zero for Mini Cheetah).
+  const Vec3<float> com_off = seResult.rBody.transpose() * data._quadruped->_comOffset;
+  Vec3<float> p_com = seResult.position + com_off;
+  Vec3<float> v_com = seResult.vWorld + seResult.omegaWorld.cross(com_off);
+  float traj_com[12 * K_MAX_GAIT_SEGMENTS];
+  for (int i = 0; i < 12 * horizonLength; i++) traj_com[i] = trajAll[i];
+  for (int i = 0; i < horizonLength; i++)
+    for (int k = 0; k < 3; k++) traj_com[12 * i + 3 + k] += com_off[k];
+  float* p = p_com.data();
+  float* v = v_com.data();
   float* w = seResult.omegaWorld.data();
   float* q = seResult.orientation.data();
 
   float r[12];
   for(int i = 0; i < 12; i++)
-    r[i] = pFoot[i%4][i/4]  - seResult.position[i/4];
+    r[i] = pFoot[i%4][i/4]  - p_com[i/4];
 
   //printf("current posistion: %3.f %.3f %.3f\n", p[0], p[1], p[2]);
 
@@ -639,7 +648,7 @@ void ConvexMPCLocomotion::solveDenseMPC(int *mpcTable, ControlFSMData<float> &da
   Vec3<float> pxy_act(p[0], p[1], 0);
   Vec3<float> pxy_des(world_position_desired[0], world_position_desired[1], 0);
   //Vec3<float> pxy_err = pxy_act - pxy_des;
-  float pz_err = p[2] - _body_height;
+  float pz_err = seResult.position[2] - _body_height;
   Vec3<float> vxy(seResult.vWorld[0], seResult.vWorld[1], 0);
 
   Timer t1;
@@ -662,7 +671,7 @@ void ConvexMPCLocomotion::solveDenseMPC(int *mpcTable, ControlFSMData<float> &da
 
   Timer t2;
   //cout << "dtMPC: " << dtMPC << "\n";
-  update_problem_data_floats(p,v,q,w,r,yaw,weights,trajAll,alpha,mpcTable);
+  update_problem_data_floats(p,v,q,w,r,yaw,weights,traj_com,alpha,mpcTable);
   //t2.stopPrint("Run MPC");
   //printf("MPC Solve time %f ms\n", t2.getMs());
 

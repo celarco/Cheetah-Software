@@ -95,6 +95,12 @@ Quadruped<T> buildGo2() {
   go2._maxAbadRolling = 1.0;           // abad limit is +-1.047 rad
   go2._maxFootLateral = 0.0955 + 0.12; // Mini Cheetah margin (0.18 - 0.062) on the Go2 hip offset
   go2._footRadius = 0.022;             // foot sphere (MJCF), used by the linear KF
+  // Go2 knee range in MIT convention is [0.838, 2.722] (URDF calf [-2.7227, -0.83776]); the
+  // Mini Cheetah barrier at 0.3 rad lay outside it. Keep 0.05 rad from the mechanical stop.
+  go2._kneeLowerLimit = 0.83776 + 0.05;
+  // Whole-body COM at the stand pose, body frame (MJCF, 16.085 kg); +-3 mm with leg posture.
+  go2._comOffset = Vec3<T>(-0.0014, 0.0, -0.0201);
+  go2._balanceUsesTotalMass = true;    // BalanceStand Fr_des = m_total g / 4 (was trunk mass)
   return go2;
 }
 
